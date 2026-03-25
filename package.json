@@ -1,0 +1,26 @@
+{
+  "name": "todio",
+  "version": "2.3.0",
+  "description": "Calendar Todo List App - Migrating to Cloudflare Workers + D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "serve": "node server.js",
+    "deploy": "wrangler deploy",
+    "d1:create": "wrangler d1 create todio-db",
+    "d1:schema": "wrangler d1 execute todio-db --local --file=worker/src/db/schema.sql",
+    "d1:schema:prod": "wrangler d1 execute todio-db --file=worker/src/db/schema.sql",
+    "d1:query": "wrangler d1 execute todio-db --local --command",
+    "d1:query:prod": "wrangler d1 execute todio-db --command",
+    "d1:tables": "wrangler d1 execute todio-db --local --command=\"SELECT name FROM sqlite_master WHERE type='table';\"",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "keywords": [
+    "todo",
+    "calendar",
+    "cloudflare",
+    "workers",
+    "d1"
+  ],
+  "author": "",
+  "license": "MIT"
+}

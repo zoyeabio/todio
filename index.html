@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todio v2.3 - Calendar Todo List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            min-height: calc(100vh - 40px);
+        }
+
+        /* Task Type Colors */
+        .type-experiment { --type-color: #e74c3c; }
+        .type-trade { --type-color: #3498db; }
+        .type-study { --type-color: #2ecc71; }
+        .type-life { --type-color: #f39c12; }
+        .type-other { --type-color: #95a5a6; }
+
+        /* Left side - Calendar */
+        .calendar-panel {
+            width: 400px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .calendar-header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 2px solid #667eea;
+            flex-shrink: 0;
+        }
+
+        .calendar-header h1 {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .calendar-header .date-display {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .filter-btn {
+            margin-top: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: transform 0.2s;
+        }
+
+        .filter-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .calendar-body {
+            padding: 20px;
+            flex: 0 0 auto;
+        }
+
+        .calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .calendar-nav button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        .calendar-nav button:hover {
+            background: #5568d3;
+        }
+
+        .calendar-nav h2 {
+            font-size: 16px;
+            color: #333;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            padding: 6px;
+            font-weight: bold;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            position: relative;
+            background: white;
+            font-size: 13px;
+        }
+
+        .calendar-day:hover {
+            background: #e9ecef;
+            transform: scale(1.05);
+        }
+
+        .calendar-day.selected {
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+
+        .calendar-day.today {
+            border: 2px solid #667eea;
+            font-weight: bold;
+        }
+
+        .calendar-day.selected.today {
+            border-color: white;
+        }
+
+        .calendar-day.has-tasks {
+            background: #e7f3ff;
+        }
+
+        .calendar-day.selected.has-tasks {
+            background: #667eea;
+        }
+
+        .calendar-day.has-tasks::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            width: 4px;
+            height: 4px;
+            background: #667eea;
+            border-radius: 50%;
+        }
+
+        .calendar-day.selected.has-tasks::after {
+            background: white;
+        }
+
+        /* Summary section in calendar panel */
+        .summary-section {
+            padding: 20px;
+            border-top: 1px solid #e9ecef;
+            flex-shrink: 0;
+        }
+
+        .selected-date-info {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .selected-date-info h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .selected-date-info p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .summary {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .summary-item {
+            flex: 1;
+        }
+
+        .summary-item .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .summary-item .label {
+            font-size: 11px;
+            color: #666;
+            margin-top: 3px;
+        }
+
+        /* Right side - Tasks */
+        .tasks-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tasks-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            flex-shrink: 0;
+        }
+
+        .tasks-header h2 {
+            font-size: 18px;
+        }
+
+        .tasks-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 20px;
+        }
+
+        .task-section {
+            margin-bottom: 10px;
+        }
+
+        .task-section h3 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.3px;
+        }
+
+        .task-section h3::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        .task-add {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
+
+        .task-add input[type="text"] {
+            flex: 1;
+            min-width: 150px;
+            padding: 8px 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: border-color 0.3s;
+        }
+
+        .task-add input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .task-add input[type="number"] {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: border-color 0.3s;
+        }
+
+        .task-add input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .task-add select {
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .task-add button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        .task-add button:hover {
+            background: #5568d3;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .task-item {
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .task-item.completed {
+            opacity: 0.7;
+        }
+
+        .task-type-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--type-color, #667eea);
+            color: white;
+            white-space: nowrap;
+        }
+
+        .task-item input[type="text"] {
+            flex: 1;
+            padding: 4px 6px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .task-item input[type="number"] {
+            width: 55px;
+            padding: 4px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .task-item select {
+            padding: 4px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            font-size: 11px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .task-item .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: background 0.3s;
+        }
+
+        .task-item .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            flex: 0 0 70px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+
+        .task-select {
+            padding: 4px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            font-size: 11px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .task-select.type-experiment { background: #fce8e8; border-color: #e74c3c; }
+        .task-select.type-trade { background: #e8f4fc; border-color: #3498db; }
+        .task-select.type-study { background: #e8f8ec; border-color: #2ecc71; }
+        .task-select.type-other { background: #f5f5f5; border-color: #95a5a6; }
+
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        /* Filter Modal */
+        .filter-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .filter-modal.active {
+            display: flex;
+        }
+
+        .filter-content {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-header h2 {
+            font-size: 20px;
+        }
+
+        .filter-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            transition: background 0.3s;
+        }
+
+        .filter-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .filter-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border: 2px solid;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .filter-tab:hover {
+            opacity: 0.8;
+        }
+
+        .filter-tab.active {
+            color: white;
+        }
+
+        /* Type tabs always show their colors */
+        .filter-tab.type-experiment { background: #fce8e8; border-color: #e74c3c; color: #e74c3c; }
+        .filter-tab.type-experiment.active { background: #e74c3c; color: white; }
+
+        .filter-tab.type-trade { background: #e8f4fc; border-color: #3498db; color: #3498db; }
+        .filter-tab.type-trade.active { background: #3498db; color: white; }
+
+        .filter-tab.type-study { background: #e8f8ec; border-color: #2ecc71; color: #2ecc71; }
+        .filter-tab.type-study.active { background: #2ecc71; color: white; }
+
+        .filter-tab.type-other { background: #f5f5f5; border-color: #95a5a6; color: #95a5a6; }
+        .filter-tab.type-other.active { background: #95a5a6; color: white; }
+
+        /* All tab - default purple style */
+        .filter-tab:not([class*="type-"]) {
+            background: #e8eaf6;
+            border-color: #667eea;
+            color: #667eea;
+        }
+        .filter-tab:not([class*="type-"]).active {
+            background: #667eea;
+            color: white;
+        }
+
+        .filtered-task-item {
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filtered-task-date {
+            font-size: 11px;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .task-type-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--type-color, #667eea);
+            color: white;
+            white-space: nowrap;
+        }
+
+        /* Type-specific badge colors */
+        .task-type-badge.type-experiment { background: #e74c3c; }
+        .task-type-badge.type-trade { background: #3498db; }
+        .task-type-badge.type-study { background: #2ecc71; }
+        .task-type-badge.type-other { background: #95a5a6; }
+
+        .filtered-task-text {
+            flex: 1;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .filtered-task-percent {
+            font-size: 13px;
+            font-weight: bold;
+            color: #667eea;
+            white-space: nowrap;
+        }
+
+        .expand-icon {
+            font-size: 12px;
+            color: #666;
+            cursor: pointer;
+            padding: 2px 4px;
+            user-select: none;
+        }
+
+        .expand-icon:hover {
+            color: #333;
+        }
+
+        .filtered-subtasks {
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .filtered-subtask-item {
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filtered-task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        /* Filter Controls Row */
+        .filter-controls-row {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .filter-control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .filter-control-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .filter-select, .filter-input {
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: border-color 0.3s;
+        }
+
+        .filter-select {
+            background: white;
+            cursor: pointer;
+        }
+
+        .filter-select:focus, .filter-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .filter-reset-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+            height: 38px;
+            align-self: flex-end;
+        }
+
+        .filter-reset-btn:hover {
+            background: #5a6268;
+        }
+
+        .filter-results-info {
+            padding: 8px 0;
+            border-top: 1px solid #e9ecef;
+            margin-bottom: 8px;
+        }
+
+        #filterResultsCount {
+            font-size: 13px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .calendar-panel {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+
+            .tasks-content {
+                max-height: none;
+            }
+
+            .filter-controls-row {
+                flex-direction: column;
+            }
+            .filter-control-group {
+                min-width: 100%;
+            }
+            .filter-reset-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Left Panel - Calendar -->
+        <div class="calendar-panel">
+            <div class="calendar-header">
+                <h1>📅 Todio v2.3</h1>
+                <div class="date-display" id="currentDateDisplay"></div>
+                <button class="filter-btn" onclick="openFilterModal()">🔍 View All Tasks</button>
+                <button class="filter-btn" onclick="exportData()" style="margin-left: 5px;">📥 Export Data</button>
+            </div>
+
+            <div class="calendar-body">
+                <div class="calendar-nav">
+                    <button onclick="previousMonth()">◀ Prev</button>
+                    <h2 id="calendarTitle">March 2025</h2>
+                    <button onclick="nextMonth()">Next ▶</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+
+            <div class="summary-section">
+                <div class="selected-date-info">
+                    <h3 id="selectedDateTitle">2025年3月23日</h3>
+                    <p id="selectedDateWeekday">星期日</p>
+                </div>
+                <div class="summary" id="daySummary">
+                    <div class="summary-item">
+                        <div class="number" id="todayTaskCount">0</div>
+                        <div class="label">Recent</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="number" id="todayCompletedPercent">0%</div>
+                        <div class="label">Progress</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="number" id="shortTaskCount">0</div>
+                        <div class="label">Today</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Tasks -->
+        <div class="tasks-panel">
+            <div class="tasks-header">
+                <h2>Task List</h2>
+            </div>
+
+            <div class="tasks-content">
+                <div class="task-section">
+                    <h3>Recent Tasks</h3>
+                    <div class="task-add">
+                        <input type="text" id="shortTaskInput" placeholder="New task...">
+                        <input type="number" id="shortTaskPercent" placeholder="%" min="0" max="100" value="0">
+                        <select id="shortTaskType">
+                            <option value="experiment">实验</option>
+                            <option value="trade">国贸</option>
+                            <option value="study">学习</option>
+                            <option value="other">其他</option>
+                        </select>
+                        <button onclick="addShortTask()">Add</button>
+                    </div>
+                    <div class="task-list" id="shortTaskList"></div>
+                </div>
+
+                <div class="task-section">
+                    <h3>Today Tasks</h3>
+                    <div class="task-add">
+                        <input type="text" id="subtaskInput" placeholder="New today task...">
+                        <input type="number" id="subtaskPercent" placeholder="%" min="0" max="100" value="0">
+                        <select id="subtaskParent">
+                            <option value="">No parent (default: other)</option>
+                        </select>
+                        <button onclick="addSubtask()">Add</button>
+                    </div>
+                    <div class="task-list" id="subtaskList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Modal -->
+    <div class="filter-modal" id="filterModal">
+        <div class="filter-content">
+            <div class="filter-header">
+                <h2>📋 All Tasks</h2>
+                <button class="filter-close" onclick="closeFilterModal()">✕</button>
+            </div>
+            <div class="filter-body">
+                <div class="filter-tabs">
+                    <div class="filter-tab active" onclick="filterByType('all', this)">All</div>
+                    <div class="filter-tab type-experiment" onclick="filterByType('experiment', this)">实验</div>
+                    <div class="filter-tab type-trade" onclick="filterByType('trade', this)">国贸</div>
+                    <div class="filter-tab type-study" onclick="filterByType('study', this)">学习</div>
+                    <div class="filter-tab type-other" onclick="filterByType('other', this)">其他</div>
+                </div>
+
+                <!-- NEW: Filter Controls Row -->
+                <div class="filter-controls-row">
+                    <div class="filter-control-group">
+                        <label for="startDate">Start Date:</label>
+                        <input type="date" id="startDate" class="filter-input" onchange="applyFilters()" />
+                    </div>
+
+                    <div class="filter-control-group">
+                        <label for="endDate">End Date:</label>
+                        <input type="date" id="endDate" class="filter-input" onchange="applyFilters()" />
+                    </div>
+
+                    <div class="filter-control-group">
+                        <label for="keywordSearch">Keyword:</label>
+                        <input type="text" id="keywordSearch" class="filter-input"
+                               placeholder="Search tasks..." oninput="debounceSearch()" />
+                    </div>
+
+                    <div class="filter-control-group">
+                        <button class="filter-reset-btn" onclick="resetFilters()">Reset</button>
+                    </div>
+                </div>
+
+                <!-- NEW: Results Count -->
+                <div class="filter-results-info">
+                    <span id="filterResultsCount">0 tasks found</span>
+                </div>
+
+                <div class="filtered-task-list" id="filteredTaskList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== API 配置 ====================
+        // 自动检测环境（本地开发 vs 生产环境）
+        const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+        const API_CONFIG = {
+            // 本地开发使用 localhost:8787，生产环境使用当前域名
+            BASE_URL: isLocalhost ? 'http://localhost:8787' : window.location.origin,
+            USE_API: false,                     // ⚠️ 部署后改为 true 启用云端同步
+            ENABLE_LOGGING: isLocalhost         // 本地开发启用日志
+        };
+
+        // 用户 ID（每个浏览器唯一）
+        const USER_ID = localStorage.getItem('todio_user_id') ||
+                       'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('todio_user_id', USER_ID);
+
+        // API 日志函数
+        function apiLog(message, data) {
+            if (API_CONFIG.ENABLE_LOGGING) {
+                console.log(`[API] ${message}`, data);
+            }
+        }
+
+        // 测试 API 连接
+        async function testApiConnection() {
+            try {
+                const response = await fetch(`${API_CONFIG.BASE_URL}/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    apiLog('✅ API 连接成功', data);
+                    return true;
+                }
+            } catch (error) {
+                apiLog('❌ API 连接失败', error);
+                return false;
+            }
+        }
+
+        // 在控制台显示配置状态
+        console.log('='.repeat(50));
+        console.log('📋 Todio API 配置');
+        console.log('='.repeat(50));
+        console.log(`API 地址: ${API_CONFIG.BASE_URL}`);
+        console.log(`用户 ID: ${USER_ID}`);
+        console.log(`使用 API: ${API_CONFIG.USE_API ? '是' : '否（仅 LocalStorage）'}`);
+        console.log('='.repeat(50));
+
+        // 页面加载时测试 API 连接
+        testApiConnection().then(connected => {
+            if (connected) {
+                console.log('%c✅ API 服务正常运行', 'color: green; font-weight: bold');
+                console.log('%c💡 提示: 在控制台输入 testApiConnection() 可重新测试连接', 'color: blue');
+            } else {
+                console.warn('%c⚠️  API 服务未启动', 'color: orange; font-weight: bold');
+                console.warn('%c💡 请运行: npm run dev', 'color: blue');
+            }
+        });
+        // ==================== API 配置结束 ====================
+
+        // Task Type Configuration
+        const TASK_TYPES = {
+            experiment: { name: '实验', color: '#e74c3c' },
+            trade: { name: '国贸', color: '#3498db' },
+            study: { name: '学习', color: '#2ecc71' },
+            other: { name: '其他', color: '#95a5a6' }
+        };
+
+        // State Management
+        let currentDate = new Date();
+        let selectedDate = new Date();
+        let tasks = {};
+
+        // Filter State (NEW)
+        let filterState = {
+            type: 'all',           // 'all', 'experiment', 'trade', 'study', 'other'
+            startDate: '',         // Start date string (YYYY-MM-DD) or empty for no filter
+            endDate: '',           // End date string (YYYY-MM-DD) or empty for no filter
+            keyword: ''            // Search keyword string
+        };
+
+        let searchDebounceTimer = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTasks();
+            updateCurrentDateDisplay();
+            renderCalendar();
+            selectDate(new Date());
+        });
+
+        // Storage Functions
+        function loadTasks() {
+            const stored = localStorage.getItem('todio_tasks');
+            if (stored) {
+                tasks = JSON.parse(stored);
+
+                // Migrate old data: move todayTasks to shortTasks
+                let needsSave = false;
+                Object.keys(tasks).forEach(dateStr => {
+                    const dayData = tasks[dateStr];
+                    if (dayData.todayTasks && dayData.todayTasks.length > 0) {
+                        if (!dayData.shortTasks) {
+                            dayData.shortTasks = [];
+                        }
+                        // Move todayTasks to shortTasks
+                        dayData.todayTasks.forEach(task => {
+                            dayData.shortTasks.push(task);
+                        });
+                        delete dayData.todayTasks;
+                        needsSave = true;
+                    }
+                    // Ensure data structure has required fields
+                    if (!dayData.shortTasks) dayData.shortTasks = [];
+                    if (!dayData.subtasks) dayData.subtasks = [];
+                });
+
+                if (needsSave) {
+                    saveTasks();
+                }
+            }
+        }
+
+        function saveTasks() {
+            localStorage.setItem('todio_tasks', JSON.stringify(tasks));
+        }
+
+        // Date Helpers
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function parseDate(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            return new Date(year, month - 1, day);
+        }
+
+        function formatDisplayDate(dateStr) {
+            const date = parseDate(dateStr);
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            return `${months[date.getMonth()]} ${date.getDate()}`;
+        }
+
+        function updateCurrentDateDisplay() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('currentDateDisplay').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        /**
+         * Returns a date filter function based on start and end dates
+         */
+        function getDateRangeFilter(startDate, endDate) {
+            // If no dates specified, show all
+            if (!startDate && !endDate) {
+                return () => true;
+            }
+
+            return (dateStr) => {
+                // Check start date
+                if (startDate && dateStr < startDate) {
+                    return false;
+                }
+                // Check end date
+                if (endDate && dateStr > endDate) {
+                    return false;
+                }
+                return true;
+            };
+        }
+
+        /**
+         * Apply all current filters and re-render
+         */
+        function applyFilters() {
+            // Update filter state from inputs
+            filterState.startDate = document.getElementById('startDate').value;
+            filterState.endDate = document.getElementById('endDate').value;
+            renderFilteredTasks(filterState);
+        }
+
+        /**
+         * Debounced search handler (300ms delay)
+         */
+        function debounceSearch() {
+            if (searchDebounceTimer) {
+                clearTimeout(searchDebounceTimer);
+            }
+
+            searchDebounceTimer = setTimeout(() => {
+                const keyword = document.getElementById('keywordSearch').value.trim();
+                filterState.keyword = keyword;
+                applyFilters();
+            }, 300);
+        }
+
+        /**
+         * Reset all filters to default
+         */
+        function resetFilters() {
+            filterState = {
+                type: 'all',
+                startDate: '',
+                endDate: '',
+                keyword: ''
+            };
+
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+            document.getElementById('keywordSearch').value = '';
+
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector('.filter-tab:first-child').classList.add('active');
+
+            renderFilteredTasks(filterState);
+        }
+
+        // Calendar Functions
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            document.getElementById('calendarTitle').textContent = `${monthNames[month]} ${year}`;
+
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayHeaders.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'calendar-day-header';
+                header.textContent = day;
+                grid.appendChild(header);
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+
+            for (let i = 0; i < firstDay; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day other-month';
+                grid.appendChild(emptyDay);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                dayElement.textContent = day;
+
+                const dateObj = new Date(year, month, day);
+                const dateStr = formatDate(dateObj);
+
+                if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) {
+                    dayElement.classList.add('today');
+                }
+
+                if (selectedDate && formatDate(selectedDate) === dateStr) {
+                    dayElement.classList.add('selected');
+                }
+
+                if (tasks[dateStr] && ((tasks[dateStr].shortTasks && tasks[dateStr].shortTasks.length > 0) || (tasks[dateStr].subtasks && tasks[dateStr].subtasks.length > 0))) {
+                    dayElement.classList.add('has-tasks');
+                }
+
+                dayElement.addEventListener('click', () => selectDate(dateObj));
+                grid.appendChild(dayElement);
+            }
+        }
+
+        function previousMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        function selectDate(date) {
+            selectedDate = date;
+            const dateStr = formatDate(date);
+            carryOverIncompleteTasks(dateStr);
+            renderCalendar();
+
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const weekdayOptions = { weekday: 'long' };
+            document.getElementById('selectedDateTitle').textContent = date.toLocaleDateString('en-US', options);
+            document.getElementById('selectedDateWeekday').textContent = date.toLocaleDateString('en-US', weekdayOptions);
+
+            renderTasks();
+        }
+
+        // Carry over incomplete tasks from previous days
+        function carryOverIncompleteTasks(dateStr) {
+            if (!tasks[dateStr]) {
+                tasks[dateStr] = { shortTasks: [], subtasks: [] };
+            }
+
+            if (!tasks[dateStr].subtasks) {
+                tasks[dateStr].subtasks = [];
+            }
+
+            const date = parseDate(dateStr);
+            const prevDate = new Date(date);
+            prevDate.setDate(prevDate.getDate() - 1);
+            const prevDateStr = formatDate(prevDate);
+
+            if (!tasks[prevDateStr]) {
+                return;
+            }
+
+            const prevIncompleteShortTasks = (tasks[prevDateStr].shortTasks || []).filter(t => t.percent < 100);
+            const prevIncompleteSubtasks = (tasks[prevDateStr].subtasks || []).filter(t => t.percent < 100);
+
+            const currentShortTaskTexts = new Set((tasks[dateStr].shortTasks || []).map(t => t.text));
+            const currentSubtaskTexts = new Set((tasks[dateStr].subtasks || []).map(t => t.text));
+
+            let needsSave = false;
+
+            prevIncompleteShortTasks.forEach(task => {
+                if (!currentShortTaskTexts.has(task.text)) {
+                    if (!tasks[dateStr].shortTasks) {
+                        tasks[dateStr].shortTasks = [];
+                    }
+                    tasks[dateStr].shortTasks.push({
+                        id: task.id,
+                        text: task.text,
+                        percent: task.percent,
+                        type: task.type || 'other'
+                    });
+                    currentShortTaskTexts.add(task.text);
+                    needsSave = true;
+                }
+            });
+
+            // Carry over subtasks
+            prevIncompleteSubtasks.forEach(subtask => {
+                if (!currentSubtaskTexts.has(subtask.text)) {
+                    tasks[dateStr].subtasks.push({
+                        id: subtask.id,
+                        text: subtask.text,
+                        percent: subtask.percent,
+                        parentTaskId: subtask.parentTaskId
+                    });
+                    currentSubtaskTexts.add(subtask.text);
+                    needsSave = true;
+                }
+            });
+
+            if (needsSave) {
+                saveTasks();
+            }
+        }
+
+        function renderTasks() {
+            if (!selectedDate) return;
+
+            const dateStr = formatDate(selectedDate);
+            const data = tasks[dateStr] || { shortTasks: [], subtasks: [] };
+
+            if (!data.shortTasks) {
+                data.shortTasks = [];
+            }
+            if (!data.subtasks) {
+                data.subtasks = [];
+            }
+
+            const shortList = document.getElementById('shortTaskList');
+            if (data.shortTasks.length === 0) {
+                shortList.innerHTML = '<div class="empty-state">No recent tasks</div>';
+            } else {
+                shortList.innerHTML = data.shortTasks.map(task => renderTaskItem(task, 'short')).join('');
+            }
+
+            const subtaskList = document.getElementById('subtaskList');
+            if (data.subtasks.length === 0) {
+                subtaskList.innerHTML = '<div class="empty-state">No today tasks</div>';
+            } else {
+                subtaskList.innerHTML = data.subtasks.map(subtask => renderSubtaskItem(subtask, data)).join('');
+            }
+
+            updateParentTaskSelect(data);
+            updateSummary(data);
+        }
+
+        function renderTaskItem(task, listType) {
+            const typeInfo = TASK_TYPES[task.type] || TASK_TYPES.other;
+            return `
+                <div class="task-item type-${task.type} ${task.percent >= 100 ? 'completed' : ''}">
+                    <span class="task-type-badge">${typeInfo.name}</span>
+                    <input type="text" value="${task.text}" onchange="updateTask('${listType}', ${task.id}, 'text', this.value)">
+                    <input type="number" value="${task.percent}" min="0" max="100" onchange="updateTask('${listType}', ${task.id}, 'percent', this.value)">%
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${task.percent}%"></div>
+                    </div>
+                    <select class="task-select type-${task.type}" onchange="updateTask('${listType}', ${task.id}, 'type', this.value)">
+                        <option value="experiment" ${task.type === 'experiment' ? 'selected' : ''}>实验</option>
+                        <option value="trade" ${task.type === 'trade' ? 'selected' : ''}>国贸</option>
+                        <option value="study" ${task.type === 'study' ? 'selected' : ''}>学习</option>
+                        <option value="other" ${task.type === 'other' ? 'selected' : ''}>其他</option>
+                    </select>
+                    <button class="delete-btn" onclick="deleteTask('${listType}', ${task.id})">Del</button>
+                </div>
+            `;
+        }
+
+        function updateSummary(data) {
+            const shortCount = (data.shortTasks || []).length;
+            const subtaskCount = (data.subtasks || []).length;
+
+            const shortTotal = (data.shortTasks || []).reduce((sum, task) => sum + task.percent, 0);
+            const shortAvg = shortCount > 0 ? Math.round(shortTotal / shortCount) : 0;
+
+            document.getElementById('todayTaskCount').textContent = shortCount;
+            document.getElementById('todayCompletedPercent').textContent = shortAvg + '%';
+            document.getElementById('shortTaskCount').textContent = subtaskCount;
+        }
+
+        // Task CRUD Functions
+        function addShortTask() {
+            if (!selectedDate) return;
+
+            const input = document.getElementById('shortTaskInput');
+            const percentInput = document.getElementById('shortTaskPercent');
+            const typeInput = document.getElementById('shortTaskType');
+            const text = input.value.trim();
+            const percent = parseInt(percentInput.value) || 0;
+            const type = typeInput.value;
+
+            if (!text) return;
+
+            const dateStr = formatDate(selectedDate);
+            if (!tasks[dateStr]) {
+                tasks[dateStr] = { shortTasks: [], subtasks: [] };
+            }
+            if (!tasks[dateStr].shortTasks) {
+                tasks[dateStr].shortTasks = [];
+            }
+            if (!tasks[dateStr].subtasks) {
+                tasks[dateStr].subtasks = [];
+            }
+
+            tasks[dateStr].shortTasks.push({
+                id: Date.now(),
+                text: text,
+                percent: Math.min(100, Math.max(0, percent)),
+                type: type
+            });
+
+            saveTasks();
+            renderCalendar();
+            renderTasks();
+
+            input.value = '';
+            percentInput.value = '0';
+        }
+
+        // Subtask Functions
+        function renderSubtaskItem(subtask, data) {
+            // Find parent task name
+            let parentName = 'No parent';
+            let parentType = 'other';
+            const allMainTasks = [...(data.shortTasks || [])];
+
+            if (subtask.parentTaskId) {
+                const parentTask = allMainTasks.find(t => t.id === subtask.parentTaskId);
+                if (parentTask) {
+                    parentName = parentTask.text;
+                    parentType = parentTask.type;
+                }
+            }
+
+            const typeInfo = TASK_TYPES[parentType] || TASK_TYPES.other;
+
+            return `
+                <div class="task-item type-${parentType} ${subtask.percent >= 100 ? 'completed' : ''}">
+                    <input type="text" value="${subtask.text}" onchange="updateSubtask(${subtask.id}, 'text', this.value)">
+                    <input type="number" value="${subtask.percent}" min="0" max="100" onchange="updateSubtask(${subtask.id}, 'percent', this.value)">%
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${subtask.percent}%"></div>
+                    </div>
+                    <span style="font-size: 10px; color: #999;">${parentName}</span>
+                    <button class="delete-btn" onclick="deleteSubtask(${subtask.id})">Del</button>
+                </div>
+            `;
+        }
+
+        function updateParentTaskSelect(data) {
+            const select = document.getElementById('subtaskParent');
+            const allMainTasks = [...(data.shortTasks || [])];
+
+            select.innerHTML = '<option value="">无关联（默认其他）</option>';
+            allMainTasks.forEach(task => {
+                const option = document.createElement('option');
+                option.value = task.id;
+                option.textContent = task.text;
+                select.appendChild(option);
+            });
+        }
+
+        function addSubtask() {
+            if (!selectedDate) return;
+
+            const input = document.getElementById('subtaskInput');
+            const percentInput = document.getElementById('subtaskPercent');
+            const parentSelect = document.getElementById('subtaskParent');
+            const text = input.value.trim();
+            const percent = parseInt(percentInput.value) || 0;
+            const parentTaskIdValue = parentSelect.value;
+            const parentTaskId = parentTaskIdValue ? parseInt(parentTaskIdValue) : null;
+
+            if (!text) {
+                alert('Please enter task name');
+                return;
+            }
+
+            const dateStr = formatDate(selectedDate);
+            if (!tasks[dateStr]) {
+                tasks[dateStr] = { shortTasks: [], subtasks: [] };
+            }
+            if (!tasks[dateStr].shortTasks) {
+                tasks[dateStr].shortTasks = [];
+            }
+            if (!tasks[dateStr].subtasks) {
+                tasks[dateStr].subtasks = [];
+            }
+
+            tasks[dateStr].subtasks.push({
+                id: Date.now(),
+                text: text,
+                percent: Math.min(100, Math.max(0, percent)),
+                parentTaskId: parentTaskId
+            });
+
+            saveTasks();
+            renderCalendar();
+            renderTasks();
+
+            input.value = '';
+            percentInput.value = '0';
+            parentSelect.value = '';
+        }
+
+        function updateSubtask(id, field, value) {
+            if (!selectedDate) return;
+
+            const dateStr = formatDate(selectedDate);
+            if (!tasks[dateStr] || !tasks[dateStr].subtasks) return;
+
+            const subtask = tasks[dateStr].subtasks.find(s => s.id === id);
+            if (subtask) {
+                if (field === 'percent') {
+                    subtask.percent = Math.min(100, Math.max(0, parseInt(value) || 0));
+                } else {
+                    subtask[field] = value;
+                }
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function deleteSubtask(id) {
+            if (!selectedDate) return;
+
+            const dateStr = formatDate(selectedDate);
+            if (!tasks[dateStr] || !tasks[dateStr].subtasks) return;
+
+            tasks[dateStr].subtasks = tasks[dateStr].subtasks.filter(s => s.id !== id);
+            saveTasks();
+            renderCalendar();
+            renderTasks();
+        }
+
+        function updateTask(listType, id, field, value) {
+            if (!selectedDate) return;
+
+            const dateStr = formatDate(selectedDate);
+            if (!tasks[dateStr] || !tasks[dateStr].shortTasks) return;
+
+            const task = tasks[dateStr].shortTasks.find(t => t.id === id);
+            if (task) {
+                if (field === 'percent') {
+                    task.percent = Math.min(100, Math.max(0, parseInt(value) || 0));
+                } else {
+                    task[field] = value;
+                }
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(listType, id) {
+            if (!selectedDate) return;
+
+            const dateStr = formatDate(selectedDate);
+            if (!tasks[dateStr] || !tasks[dateStr].shortTasks) return;
+
+            tasks[dateStr].shortTasks = tasks[dateStr].shortTasks.filter(t => t.id !== id);
+            saveTasks();
+            renderCalendar();
+            renderTasks();
+        }
+
+        // Filter Functions
+        function openFilterModal() {
+            // Ensure filter state is initialized
+            if (!filterState) {
+                filterState = { type: 'all', startDate: '', endDate: '', keyword: '' };
+            }
+
+            document.getElementById('filterModal').classList.add('active');
+            applyFilters();
+        }
+
+        function closeFilterModal() {
+            document.getElementById('filterModal').classList.remove('active');
+        }
+
+        function filterByType(type, element) {
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            element.classList.add('active');
+            filterState.type = type;
+            applyFilters();
+        }
+
+        function renderFilteredTasks(filters = {}) {
+            // Extract filter parameters
+            const {
+                type = 'all',
+                startDate = '',
+                endDate = '',
+                keyword = ''
+            } = filters;
+
+            const filteredList = document.getElementById('filteredTaskList');
+            const mainTasksWithSubtasks = [];
+            const orphanSubtasks = [];
+
+            // Add date range filter
+            const dateRangeFilter = getDateRangeFilter(startDate, endDate);
+
+            // Track which tasks have matching subtasks (for keyword search)
+            const tasksWithMatchingSubtasks = new Set();
+
+            // Collect main tasks with their subtasks
+            Object.keys(tasks).sort().forEach(dateStr => {
+                // Skip dates outside time range
+                if (!dateRangeFilter(dateStr)) {
+                    return;
+                }
+
+                const dateData = tasks[dateStr];
+
+                // Collect main tasks (filter by type only, keyword will be applied later)
+                if (dateData.shortTasks) {
+                    dateData.shortTasks.forEach(task => {
+                        if (type === 'all' || task.type === type) {
+                            const existing = mainTasksWithSubtasks.find(t => t.text === task.text);
+                            if (existing) {
+                                // Update latest date and percent
+                                if (dateStr >= existing.latestDate) {
+                                    existing.latestDate = dateStr;
+                                    existing.percent = task.percent;
+                                }
+                                if (dateStr < existing.earliestDate) {
+                                    existing.earliestDate = dateStr;
+                                }
+                            } else {
+                                mainTasksWithSubtasks.push({
+                                    ...task,
+                                    date: dateStr,
+                                    earliestDate: dateStr,
+                                    latestDate: dateStr,
+                                    subtasks: []
+                                });
+                            }
+                        }
+                    });
+                }
+
+                // Collect subtasks and group them under main tasks
+                if (dateData.subtasks) {
+                    dateData.subtasks.forEach(subtask => {
+                        const keywordLower = keyword.toLowerCase();
+                        const subtaskMatchesKeyword = !keyword || subtask.text.toLowerCase().includes(keywordLower);
+
+                        if (subtask.parentTaskId) {
+                            const parentTask = (dateData.shortTasks || []).find(t => t.id === subtask.parentTaskId);
+                            if (parentTask) {
+                                const parentType = parentTask.type;
+                                const typeMatches = (type === 'all' || parentType === type);
+
+                                // Add subtask if type matches and (no keyword OR subtask matches keyword)
+                                if (typeMatches && subtaskMatchesKeyword) {
+                                    const parent = mainTasksWithSubtasks.find(t => t.text === parentTask.text);
+                                    if (parent) {
+                                        // Mark that this parent has a matching subtask
+                                        if (keyword) {
+                                            tasksWithMatchingSubtasks.add(parent.text);
+                                        }
+
+                                        const existingSubtask = parent.subtasks.find(s => s.text === subtask.text);
+                                        if (existingSubtask) {
+                                            // Update latest
+                                            if (dateStr >= existingSubtask.latestDate) {
+                                                existingSubtask.latestDate = dateStr;
+                                                existingSubtask.percent = subtask.percent;
+                                            }
+                                            if (dateStr < existingSubtask.earliestDate) {
+                                                existingSubtask.earliestDate = dateStr;
+                                            }
+                                        } else {
+                                            parent.subtasks.push({
+                                                ...subtask,
+                                                earliestDate: dateStr,
+                                                latestDate: dateStr
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // Orphan subtask (no parent)
+                            if ((type === 'all' || type === 'other') && subtaskMatchesKeyword) {
+                                const existing = orphanSubtasks.find(s => s.text === subtask.text);
+                                if (existing) {
+                                    if (dateStr >= existing.latestDate) {
+                                        existing.latestDate = dateStr;
+                                        existing.percent = subtask.percent;
+                                    }
+                                    if (dateStr < existing.earliestDate) {
+                                        existing.earliestDate = dateStr;
+                                    }
+                                } else {
+                                    orphanSubtasks.push({
+                                        ...subtask,
+                                        earliestDate: dateStr,
+                                        latestDate: dateStr
+                                    });
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+
+            // Filter main tasks based on keyword:
+            // - Keep task if it matches the keyword itself
+            // - OR if it has matching subtasks
+            // - If no keyword, keep all
+            const filteredMainTasks = mainTasksWithSubtasks.filter(task => {
+                if (!keyword) return true;
+                const keywordLower = keyword.toLowerCase();
+                const taskMatches = task.text.toLowerCase().includes(keywordLower);
+                const hasMatchingSubtasks = tasksWithMatchingSubtasks.has(task.text);
+                return taskMatches || hasMatchingSubtasks;
+            });
+
+            // Update results count
+            const totalCount = filteredMainTasks.length + orphanSubtasks.length;
+            document.getElementById('filterResultsCount').textContent =
+                `${totalCount} task${totalCount !== 1 ? 's' : ''} found`;
+
+            // Render empty state
+            if (filteredMainTasks.length === 0 && orphanSubtasks.length === 0) {
+                filteredList.innerHTML = '<div class="empty-state">No tasks match your filters</div>';
+                return;
+            }
+
+            let html = '';
+            let taskIdCounter = 0;
+
+            // Render main tasks with their subtasks
+            filteredMainTasks.forEach(mainTask => {
+                const typeInfo = TASK_TYPES[mainTask.type] || TASK_TYPES.other;
+                const earliest = formatDisplayDate(mainTask.earliestDate);
+                const latest = formatDisplayDate(mainTask.latestDate);
+                const dateDisplay = mainTask.earliestDate === mainTask.latestDate
+                    ? `${earliest}`
+                    : `${earliest} → ${latest}`;
+                const taskId = `filtered-main-${taskIdCounter++}`;
+                const hasSubtasks = mainTask.subtasks && mainTask.subtasks.length > 0;
+
+                html += `
+                    <div class="filtered-task-item">
+                        <span class="filtered-task-date">${dateDisplay}</span>
+                        <span class="task-type-badge type-${mainTask.type}">${typeInfo.name}</span>
+                        <span class="filtered-task-text">${mainTask.text}</span>
+                        <span class="filtered-task-percent">${mainTask.percent}%</span>
+                        ${hasSubtasks ? `<span class="expand-icon" onclick="toggleFilteredSubtasks('${taskId}')">▶</span>` : ''}
+                    </div>
+                `;
+
+                // Render subtasks under this main task
+                if (hasSubtasks) {
+                    html += `<div class="filtered-subtasks" id="${taskId}" style="display: none;">`;
+                    mainTask.subtasks.forEach(subtask => {
+                        const subEarliest = formatDisplayDate(subtask.earliestDate);
+                        const subLatest = formatDisplayDate(subtask.latestDate);
+                        const subDateDisplay = subtask.earliestDate === subtask.latestDate
+                            ? `${subEarliest}`
+                            : `${subEarliest} → ${subLatest}`;
+                        const subTypeInfo = TASK_TYPES[mainTask.type] || TASK_TYPES.other;
+                        html += `
+                            <div class="filtered-subtask-item">
+                                <span class="filtered-task-date">${subDateDisplay}</span>
+                                <span class="task-type-badge type-${mainTask.type}">T</span>
+                                <span class="filtered-task-text">${subtask.text}</span>
+                                <span class="filtered-task-percent">${subtask.percent}%</span>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                }
+            });
+
+            // Render orphan subtasks
+            if (orphanSubtasks.length > 0) {
+                html += `<div style="border-top: 1px solid #e9ecef; margin-top: 8px; padding-top: 8px;"></div>`;
+                orphanSubtasks.forEach(subtask => {
+                    const earliest = formatDisplayDate(subtask.earliestDate);
+                    const latest = formatDisplayDate(subtask.latestDate);
+                    const dateDisplay = subtask.earliestDate === subtask.latestDate
+                        ? `${earliest}`
+                        : `${earliest} → ${latest}`;
+                    html += `
+                        <div class="filtered-task-item">
+                            <span class="filtered-task-date">${dateDisplay}</span>
+                            <span class="task-type-badge" style="background: #95a5a6;">其他</span>
+                            <span class="filtered-task-text">${subtask.text}</span>
+                            <span class="filtered-task-percent">${subtask.percent}%</span>
+                        </div>
+                    `;
+                });
+            }
+
+            filteredList.innerHTML = html;
+        }
+
+        function toggleFilteredSubtasks(taskId) {
+            const container = document.getElementById(taskId);
+            if (container) {
+                const isHidden = container.style.display === 'none';
+                container.style.display = isHidden ? 'block' : 'none';
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                if (document.activeElement.id === 'shortTaskInput' || document.activeElement.id === 'shortTaskPercent') {
+                    addShortTask();
+                } else if (document.activeElement.id === 'subtaskInput' || document.activeElement.id === 'subtaskPercent') {
+                    addSubtask();
+                }
+            }
+        });
+
+        // Close modal on outside click
+        document.getElementById('filterModal').addEventListener('click', (e) => {
+            if (e.target.id === 'filterModal') {
+                closeFilterModal();
+            }
+        });
+
+        // Data Export Function (Phase 0)
+        function exportData() {
+            const data = {
+                version: '2.3',
+                exportDate: new Date().toISOString(),
+                tasks: tasks
+            };
+
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `todio-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

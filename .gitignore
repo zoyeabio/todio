@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build artifacts
+worker/build/
+
+# Environment
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temporary files
+*.tmp
+.extract_js.sh
+build-worker.sh
+
+# Optimizations
+.archive/
+
+# Temporary files
+*.backup
+.wrangler/

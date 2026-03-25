@@ -1,0 +1,24 @@
+# Cloudflare Workers Configuration for Todio
+# 部署到 Cloudflare Workers + D1
+
+name = "todio-api"
+main = "worker/index.js"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 Database Bindings
+[[d1_databases]]
+binding = "DB"
+database_name = "todio-db"
+database_id = "YOUR_D1_DATABASE_ID"  # ⚠️ 替换为实际的 database_id
+
+# Environment Variables
+[vars]
+ENVIRONMENT = "production"  # 生产环境
+
+# 如果需要自定义域名，取消注释并配置：
+# routes = [
+#   { pattern = "todio.yourdomain.com/*", zone_name = "yourdomain.com" }
+# ]
+
+# 部署后将获得：https://todio-api.your-subdomain.workers.dev
