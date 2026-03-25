@@ -1,6 +1,6 @@
 {
   "name": "todio",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "description": "Calendar Todo List App - Migrating to Cloudflare Workers + D1",
   "scripts": {
     "dev": "wrangler dev",

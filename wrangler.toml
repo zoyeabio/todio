@@ -10,11 +10,17 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "todio-db"
-database_id = "YOUR_D1_DATABASE_ID"  # ⚠️ 替换为实际的 database_id
+database_id = "4dcf7999-ae4a-4212-9616-849eb4f05e39"  # ✅ D1 Database ID
 
-# Environment Variables
-[vars]
-ENVIRONMENT = "production"  # 生产环境
+# Development Environment Configuration
+[env.development]
+name = "todio-api-dev"
+vars = { ENVIRONMENT = "development" }
+
+# Production Environment Configuration
+[env.production]
+name = "todio-api"
+vars = { ENVIRONMENT = "production" }
 
 # 如果需要自定义域名，取消注释并配置：
 # routes = [
