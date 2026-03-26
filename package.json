@@ -1,18 +1,22 @@
 {
   "name": "todio",
   "version": "3.0.0",
+  "type": "module",
   "description": "Calendar Todo List App - Migrating to Cloudflare Workers + D1",
   "scripts": {
-    "dev": "wrangler dev",
-    "serve": "node server.js",
-    "deploy": "wrangler deploy",
+    "dev": "wrangler dev -e development --local",
+    "deploy": "wrangler deploy -e production",
+    "deploy:dry-run": "HOME=/tmp wrangler deploy -e production --dry-run --outdir .wrangler/dist",
     "d1:create": "wrangler d1 create todio-db",
-    "d1:schema": "wrangler d1 execute todio-db --local --file=worker/src/db/schema.sql",
-    "d1:schema:prod": "wrangler d1 execute todio-db --file=worker/src/db/schema.sql",
-    "d1:query": "wrangler d1 execute todio-db --local --command",
-    "d1:query:prod": "wrangler d1 execute todio-db --command",
-    "d1:tables": "wrangler d1 execute todio-db --local --command=\"SELECT name FROM sqlite_master WHERE type='table';\"",
-    "test": "echo \"No tests yet\" && exit 0"
+    "d1:migrate": "wrangler d1 migrations apply todio-db -e development --local",
+    "d1:migrate:prod": "wrangler d1 migrations apply todio-db -e production --remote",
+    "d1:query": "wrangler d1 execute todio-db -e development --local --command",
+    "d1:query:prod": "wrangler d1 execute todio-db -e production --command",
+    "d1:tables": "wrangler d1 execute todio-db -e development --local --command=\"SELECT name FROM sqlite_master WHERE type='table';\"",
+    "lint": "node scripts/lint.mjs",
+    "test": "npm run test:unit",
+    "test:unit": "node --test",
+    "smoke": "node scripts/smoke.mjs"
   },
   "keywords": [
     "todo",

@@ -1,79 +1,53 @@
 # Todio Cloud
 
-> **简洁优雅的任务管理工具 - 多端同步 · 实时备份 · 安全可靠**
+轻量、工程化的 Cloudflare Workers + D1 任务应用。
 
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)]()
-[![Security](https://img.shields.io/badge/security-5%2F5-green.svg)]()
+## 特性
 
-## ✨ 特性
+- 日历视图和任务管理
+- 稳定任务 ID + 每日状态存储
+- 未完成任务自动延续
+- 任务标题跨天同步，进度按天独立
+- 删除整个逻辑任务历史，主任务会连带删除子任务
+- HttpOnly Session Cookie + PBKDF2 + 轻量限流
 
-- 📅 日历视图 + 任务管理
-- 🔄 未完成任务自动延续
-- 🏷️ 分类标签（实验/国贸/学习/其他）
-- 📊 进度追踪（0-100%）
-- 🔐 Cloudflare Workers + D1 云端同步
-- 🛡️ 完整认证 + 安全防护
+## 本地开发
 
-## 🚀 快速开始
-
-### 本地开发
 ```bash
-npm install
+npm run d1:migrate
 npm run dev
-open http://localhost:8787
 ```
 
-### 生产部署
+- 浏览器打开终端里 Wrangler 输出的地址，通常是 `http://localhost:8787`
+- 如果默认端口被占用，Wrangler 会自动切到下一个可用端口
+
+## 校验
+
 ```bash
-node build.js
-wrangler d1 execute todio-db --file=worker/src/db/schema.sql
+npm run lint
+npm run test:unit
+npm run smoke
+npm run deploy:dry-run
+```
+
+## 部署
+
+```bash
+npm run d1:migrate:prod
 npm run deploy
 ```
 
-## 📱 使用
+- GitHub CI 会跑 `lint`、`test:unit`、`smoke`、`deploy:dry-run`
+- GitHub 部署工作流是手动触发
+- 需要配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`
 
-- **登录**: 邮箱 + 密码注册/登录
-- **添加任务**: 名称 + 进度 + 类型
-- **筛选**: View All Tasks
-- **导出**: Export Data
+## 技术栈
 
-## 🔧 技术栈
-
-- 前端: 纯 HTML/CSS/JS
+- 前端: HTML / CSS / JavaScript
 - 后端: Cloudflare Workers
 - 数据库: Cloudflare D1
-- 认证: Session + SHA-256
+- 认证: Session Cookie + PBKDF2-SHA256
 
-## 🛡️ 安全
+## 文档
 
-- ✅ Session 认证（30天）
-- ✅ 密码哈希
-- ✅ CORS 白名单
-- ✅ XSS 防护
-- ✅ 输入验证
-
-## 📊 版本
-
-### v3.0.0
-- 完整认证系统
-- 云端同步
-- 安全加固
-
-### v2.3.0
-- 基础版本
-
-详见 [CHANGELOG.md](CHANGELOG.md)
-
-## 🧪 测试
-
-```bash
-./smoke-test.sh
-```
-
-## 📄 许可证
-
-MIT
-
----
-
-**Todio Cloud** - 简洁优雅的任务管理
+- 变更记录见 [CHANGELOG.md](CHANGELOG.md)

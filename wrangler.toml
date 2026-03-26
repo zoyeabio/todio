@@ -3,24 +3,34 @@
 
 name = "todio-api"
 main = "worker/index.js"
-compatibility_date = "2024-01-01"
-compatibility_flags = ["nodejs_compat"]
+compatibility_date = "2026-03-25"
 
-# D1 Database Bindings
-[[d1_databases]]
-binding = "DB"
-database_name = "todio-db"
-database_id = "4dcf7999-ae4a-4212-9616-849eb4f05e39"  # ✅ D1 Database ID
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
 
 # Development Environment Configuration
 [env.development]
 name = "todio-api-dev"
 vars = { ENVIRONMENT = "development" }
 
+[[env.development.d1_databases]]
+binding = "DB"
+database_name = "todio-db"
+database_id = "4dcf7999-ae4a-4212-9616-849eb4f05e39"
+migrations_dir = "./migrations"
+
 # Production Environment Configuration
 [env.production]
 name = "todio-api"
 vars = { ENVIRONMENT = "production" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "todio-db"
+database_id = "4dcf7999-ae4a-4212-9616-849eb4f05e39"
+migrations_dir = "./migrations"
 
 # 如果需要自定义域名，取消注释并配置：
 # routes = [

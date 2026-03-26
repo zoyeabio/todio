@@ -8,6 +8,9 @@ worker/build/
 .env
 .env.local
 
+# Wrangler temporary files
+.wrangler/
+
 # OS
 .DS_Store
 Thumbs.db
@@ -30,4 +33,3 @@ build-worker.sh
 
 # Temporary files
 *.backup
-.wrangler/
